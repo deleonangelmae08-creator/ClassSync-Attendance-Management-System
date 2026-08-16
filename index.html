@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClassSync | CAMS</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+  </head>
+  <body>
+    <div id="authPage" class="auth-page">
+      <div class="auth-card">
+        <div class="brand-block">
+          <p class="brand-label">ClassSync</p>
+          <h1>Class Attendance Management System</h1>
+        </div>
+
+        <div class="role-toggle" aria-label="Select user type">
+          <button type="button" class="role-btn active" data-role="student">Student</button>
+          <button type="button" class="role-btn" data-role="teacher">Teacher</button>
+        </div>
+
+        <div id="loginPanel" class="auth-panel">
+          <h2>Login</h2>
+          <form id="loginForm" novalidate>
+            <div class="field-group">
+              <label id="loginIdentifierLabel" for="loginIdentifier">Student ID</label>
+              <input id="loginIdentifier" type="text" placeholder="Enter student ID" />
+            </div>
+
+            <div class="field-group">
+              <label for="loginPassword">Password</label>
+              <div class="password-wrapper">
+                <input id="loginPassword" type="password" placeholder="Enter password" />
+                <button type="button" id="toggleLoginPassword" class="password-toggle" aria-label="Show/hide password">👁️</button>
+              </div>
+            </div>
+
+            <div id="loginMessage" class="form-message" aria-live="polite"></div>
+
+            <button type="submit" class="primary-btn auth-btn">Login</button>
+          </form>
+        </div>
+
+        <div id="registerPanel" class="auth-panel hidden">
+          <h2>Register</h2>
+          <form id="registerForm" novalidate>
+            <div class="form-grid form-grid-student">
+              <div class="field-group">
+                <label for="registerLastName">Last Name</label>
+                <input id="registerLastName" type="text" placeholder="Last name" />
+              </div>
+
+              <div class="field-group">
+                <label for="registerFirstName">First Name</label>
+                <input id="registerFirstName" type="text" placeholder="First name" />
+              </div>
+
+              <div class="field-group">
+                <label for="registerMiddleName">Middle Name</label>
+                <input id="registerMiddleName" type="text" placeholder="N/A if none" />
+              </div>
+
+              <div id="studentField" class="field-group">
+                <label for="registerStudentId">Student ID</label>
+                <input id="registerStudentId" type="text" placeholder="00-0000-000000" />
+              </div>
+
+              <div class="field-group">
+                <label for="registerEmail">Email</label>
+                <input id="registerEmail" type="email" placeholder="name@gmail.com" />
+              </div>
+
+              <div class="field-group">
+                <label for="registerPassword">Password</label>
+                <div class="password-wrapper">
+                  <input id="registerPassword" type="password" placeholder="Password" />
+                  <button type="button" class="password-toggle" onclick="togglePasswordField('registerPassword')" aria-label="Show/hide password">👁️</button>
+                </div>
+              </div>
+
+              <div class="field-group full-width">
+                <label for="registerConfirmPassword">Re-enter Password</label>
+                <div class="password-wrapper">
+                  <input id="registerConfirmPassword" type="password" placeholder="Confirm password" />
+                  <button type="button" class="password-toggle" onclick="togglePasswordField('registerConfirmPassword')" aria-label="Show/hide password">👁️</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="registerMessage" class="form-message" aria-live="polite"></div>
+
+            <button type="submit" class="primary-btn auth-btn">Create Account</button>
+          </form>
+        </div>
+
+        <div class="auth-switch-row">
+          <span id="switchText">No account yet?</span>
+          <button type="button" id="switchAuthBtn" class="link-btn">Register</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mainApp" class="app-shell hidden">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Class management</p>
+          <h1 id="appTitle">ClassSync Attendance</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <div id="clockDisplay" class="clock-display"></div>
+          <div id="userBadge" class="user-badge"></div>
+          <button id="settingsBtn" class="ghost-btn" style="display: none;">⚙️ Settings</button>
+          <button id="logoutBtn" class="ghost-btn danger">Logout</button>
+        </div>
+      </header>
+
+      <section id="teacherDashboard" class="hidden">
+        <div class="panel class-panel">
+          <div class="class-management-grid">
+            <div class="field-group">
+              <label for="newClassName">Create class</label>
+              <input id="newClassName" type="text" placeholder="e.g. BSIT 2-07" />
+            </div>
+            <div class="field-group">
+              <label for="classSelect">Active class</label>
+              <select id="classSelect"></select>
+            </div>
+            <div class="field-group">
+              <label for="classEnrollStudentId">Add student to class</label>
+              <div class="inline-row">
+                <input id="classEnrollStudentId" type="text" placeholder="Student ID or email" />
+                <button id="createClassBtn" class="primary-btn">New Class</button>
+                <button id="enrollStudentBtn" class="ghost-btn">Enroll</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="panel controls-panel">
+          <div class="field-group">
+            <label for="classNameInput">Class name</label>
+            <input id="classNameInput" type="text" placeholder="e.g. BSIT 2-07" />
+          </div>
+
+          <div class="field-group">
+            <label for="dateInput">Attendance date</label>
+            <input id="dateInput" type="date" />
+          </div>
+
+          <div class="field-group">
+            <label>&nbsp;</label>
+            <button id="exportCsvBtn" class="primary-btn export-btn">Export CSV</button>
+          </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Attendance summary">
+          <article class="stat-card present">
+            <span class="label">Present</span>
+            <strong id="presentCount">0</strong>
+          </article>
+          <article class="stat-card late">
+            <span class="label">Late</span>
+            <strong id="lateCount">0</strong>
+          </article>
+          <article class="stat-card absent">
+            <span class="label">Absent</span>
+            <strong id="absentCount">0</strong>
+          </article>
+          <article class="stat-card summary">
+            <span class="label">Attendance rate</span>
+            <strong id="attendanceRate">0%</strong>
+          </article>
+        </section>
+
+        <main class="content-grid">
+          <section class="panel roster-panel">
+            <div class="section-head">
+              <h2>Student roster</h2>
+              <button id="clearDateBtn" class="ghost-btn">Clear selected date</button>
+            </div>
+            <div id="studentList" class="student-list" aria-live="polite"></div>
+          </section>
+
+          <section class="panel log-panel">
+            <h2>Attendance log</h2>
+            <div id="attendanceSummary" class="attendance-summary"></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTableBody"></tbody>
+            </table>
+          </section>
+        </main>
+      </section>
+
+      <section id="studentDashboard" class="student-dashboard hidden">
+        <div class="student-panel panel">
+          <p class="eyebrow">Student portal</p>
+          <h2 id="studentWelcome">Welcome</h2>
+
+          <div class="student-actions">
+            <label for="studentClassSelect">Class</label>
+            <select id="studentClassSelect"></select>
+            <div id="timeLimit" class="time-limit-display"></div>
+            <button id="markPresentBtn" class="primary-btn">Mark Present</button>
+          </div>
+
+          <div class="student-info-grid">
+            <div class="student-info-box">
+              <span>Name</span>
+              <strong id="studentNameText">-</strong>
+            </div>
+            <div class="student-info-box">
+              <span>Student ID</span>
+              <strong id="studentIdText">-</strong>
+            </div>
+            <div class="student-info-box">
+              <span>Email</span>
+              <strong id="studentEmailText">-</strong>
+            </div>
+            <div class="student-info-box">
+              <span>Today's status</span>
+              <strong id="studentStatusText">Pending</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="settingsModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Class Settings</h2>
+            <button type="button" id="closeSettingsBtn" class="close-btn">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="field-group">
+              <label for="attendanceDeadline">Attendance Deadline (HH:MM)</label>
+              <input id="attendanceDeadline" type="time" />
+            </div>
+            <div class="field-group">
+              <label for="lateDeadline">Late Cutoff Time (HH:MM)</label>
+              <input id="lateDeadline" type="time" />
+            </div>
+            <div id="settingsMessage" class="form-message"></div>
+          </div>
+          <div class="modal-footer">
+            <button id="saveSettingsBtn" class="primary-btn">Save Settings</button>
+            <button id="cancelSettingsBtn" class="ghost-btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
